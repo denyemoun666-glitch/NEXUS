@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="NEXUS"/>
+  <title>NEXUS</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    body{background:#F0F4FF;overscroll-behavior:none;}
+    input,textarea,button{font-family:inherit;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:#E8EDF8;border-radius:4px;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+var C = {
+  bg: "#F0F4FF",
+  card: "#FFFFFF",
+  border: "#E8EDF8",
+  cyan: "#00B4D8",
+  green: "#06D6A0",
+  purple: "#7B2FBE",
+  amber: "#F4A261",
+  red: "#E63946",
+  blue: "#4361EE",
+  text: "#1A1A2E",
+  muted: "#6B7280",
+  light: "#F8FAFF",
+};
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+var ACCOUNTS = {
+  A: { label:"PRO XP", full:"Pro XP $50K", start:50007, target:52000, color:C.blue, icon:"O" },
+  B: { label:"5TRADER", full:"Five Trader $10K", start:10000, target:11000, color:C.green, icon:"5" },
+  C: { label:"APEX PA", full:"Apex $100K", start:100000, target:105000, color:C.purple, icon:"A" },
+};
+var PAYOUTS = { A:[], B:[{ date:"2026-05-15", amount:184.50 }], C:[] };
+
+var SEED = [
+  { id:"a1", date:"2026-04-29", account:"A", direction:"LONG", entry:"27080", sl:"27000", tp:"27260", exit:"27080", contracts:"1", pnl:"0", result:"BE", rr:"2.25", notes:"Vick casi en TP." },
+  { id:"a2", date:"2026-04-29", account:"A", direction:"SHORT", entry:"27300", sl:"27400", tp:"27100", exit:"27300", contracts:"1", pnl:"0", result:"BE", rr:"2.00", notes:"Stop hunt." },
+  { id:"a3", date:"2026-04-30", account:"A", direction:"SHORT", entry:"27300", sl:"27400", tp:"27100", exit:"27200", contracts:"1", pnl:"200", result:"WIN", rr:"2.00", notes:"WIN 1:1." },
+  { id:"a4", date:"2026-05-01", account:"A", direction:"LONG", entry:"27722", sl:"27480", tp:"27810", exit:"27722", contracts:"1", pnl:"99", result:"WIN", rr:"0.36", notes:"BE positivo." },
+  { id:"a5", date:"2026-05-04", account:"A", direction:"LONG", entry:"27780", sl:"27650", tp:"27950", exit:"27650", contracts:"1", pnl:"-212", result:"LOSS", rr:"1.31", notes:"SL tocado." },
+  { id:"a6", date:"2026-05-05", account:"A", direction:"LONG", entry:"27980", sl:"27840", tp:"28220", exit:"27840", contracts:"1", pnl:"-72", result:"LOSS", rr:"1.71", notes:"SL tocado." },
+  { id:"a7", date:"2026-05-06", account:"A", direction:"LONG", entry:"28314", sl:"28200", tp:"28428", exit:"28428", contracts:"1", pnl:"200", result:"WIN", rr:"1.00", notes:"WIN +$200." },
+  { id:"a8", date:"2026-05-07", account:"A", direction:"LONG", entry:"28780", sl:"28620", tp:"28900", exit:"28620", contracts:"1", pnl:"-177", result:"LOSS", rr:"0.75", notes:"SL tocado." },
+  { id:"a9", date:"2026-05-11", account:"A", direction:"LONG", entry:"29300", sl:"29180", tp:"29500", exit:"29180", contracts:"1", pnl:"-238", result:"LOSS", rr:"1.67", notes:"SL tocado." },
+  { id:"a10", date:"2026-05-13", account:"A", direction:"LONG", entry:"29180", sl:"29088", tp:"29300", exit:"29088", contracts:"1", pnl:"-250", result:"LOSS", rr:"1.30", notes:"SL por 10 pips." },
+  { id:"a11", date:"2026-05-13", account:"A", direction:"LONG", entry:"29220", sl:"29150", tp:"29426", exit:"29426", contracts:"2", pnl:"304", result:"WIN", rr:"2.90", notes:"WIN +$304." },
+  { id:"a12", date:"2026-05-14", account:"A", direction:"LONG", entry:"29566", sl:"29450", tp:"29780", exit:"29566", contracts:"2", pnl:"72.10", result:"BE", rr:"1.84", notes:"BE +$72." },
+  { id:"a13", date:"2026-05-15", account:"A", direction:"LONG", entry:"29593", sl:"29450", tp:"29780", exit:"29638", contracts:"2", pnl:"117.64", result:"WIN", rr:"1.38", notes:"WIN +$117." },
+  { id:"a14", date:"2026-05-18", account:"A", direction:"LONG", entry:"", sl:"", tp:"", exit:"", contracts:"1", pnl:"-300", result:"LOSS", rr:"", notes:"No espere confirmacion, me anticipe al movimiento." },
+  { id:"c6", date:"2026-05-19", account:"C", direction:"SHORT", entry:"", sl:"", tp:"", exit:"", contracts:"4", pnl:"32", result:"BE", rr:"", notes:"BE positivo +$32. Balance $103,096." },
+  { id:"c1", date:"2026-05-12", account:"C", direction:"SHORT", entry:"29300", sl:"29465", tp:"29401", exit:"29401", contracts:"4", pnl:"507.84", result:"WIN", rr:"0.61", notes:"Primer trade PA." },
+  { id:"c2", date:"2026-05-13", account:"C", direction:"LONG", entry:"29180", sl:"29088", tp:"29300", exit:"29088", contracts:"4", pnl:"-482.16", result:"LOSS", rr:"1.30", notes:"SL por 10 pips." },
+  { id:"c3", date:"2026-05-13", account:"C", direction:"LONG", entry:"29325", sl:"29367", tp:"29569", exit:"29569", contracts:"4", pnl:"913.84", result:"WIN", rr:"5.81", notes:"WIN +$913." },
+  { id:"c4", date:"2026-05-14", account:"C", direction:"LONG", entry:"29672", sl:"29702", tp:"29797", exit:"29797", contracts:"4", pnl:"787.84", result:"WIN", rr:"4.17", notes:"WIN +$787." },
+  { id:"c5", date:"2026-05-15", account:"C", direction:"LONG", entry:"29309", sl:"29263", tp:"29461", exit:"29345", contracts:"4", pnl:"332", result:"WIN", rr:"3.47", notes:"WIN +$332." },
+  { id:"c6b", date:"2026-05-18", account:"C", direction:"SHORT", entry:"", sl:"", tp:"", exit:"", contracts:"4", pnl:"1005", result:"WIN", rr:"", notes:"WIN +$1005. Espere confirmacion." },
+  { id:"b1", date:"2026-05-15", account:"B", direction:"LONG", entry:"29309", sl:"29263", tp:"29461", exit:"29365", contracts:"1", pnl:"56.75", result:"WIN", rr:"3.47", notes:"Nuevo ciclo." },
+  { id:"b2", date:"2026-05-19", account:"B", direction:"LONG", entry:"", sl:"", tp:"", exit:"", contracts:"1", pnl:"55.25", result:"WIN", rr:"", notes:"WIN +$55.25" },
+];
+
+var WEEKLY_NEWS = [
+  { day:1, hour:10, min:0, name:"ISM Manufacturing PMI", impact:"HIGH" },
+  { day:2, hour:8, min:30, name:"JOLTS Job Openings", impact:"HIGH" },
+  { day:3, hour:8, min:15, name:"ADP Employment", impact:"HIGH" },
+  { day:3, hour:14, min:0, name:"FOMC Minutes", impact:"CRITICAL" },
+  { day:4, hour:8, min:30, name:"Jobless Claims", impact:"HIGH" },
+  { day:5, hour:8, min:30, name:"NFP Non-Farm Payrolls", impact:"CRITICAL" },
+  { day:5, hour:8, min:30, name:"Unemployment Rate", impact:"CRITICAL" },
+];
+
+function fmt(n, sign) {
+  if (sign === undefined) sign = true;
+  var v = parseFloat(n);
+  if (isNaN(v)) return "$0.00";
+  var s = (sign && v >= 0) ? "+" : (v < 0 ? "" : "");
+  return s + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString("es-MX", { day:"2-digit", month:"short" });
+}
+
+function emptyForm() {
+  return { date:new Date().toISOString().split("T")[0], account:"C", direction:"LONG", entry:"", sl:"", tp:"", exit:"", contracts:"4", pnl:"", result:"WIN", notes:"", rr:"" };
+}
+
+function useStats(trades) {
+  var wins = trades.filter(function(t){ return t.result==="WIN"; }).length;
+  var losses = trades.filter(function(t){ return t.result==="LOSS"; }).length;
+  var bes = trades.filter(function(t){ return t.result==="BE"; }).length;
+  var total = trades.length;
+  var pnl = trades.reduce(function(s,t){ return s+parseFloat(t.pnl||0); }, 0);
+  var wr = total ? (wins/total*100) : 0;
+  var sorted = [...trades].sort(function(a,b){ return new Date(a.date)-new Date(b.date); });
+  var ls=0, maxLs=0;
+  sorted.forEach(function(t){ if(t.result==="LOSS"){ls++;if(ls>maxLs)maxLs=ls;}else ls=0; });
+  var best = total ? Math.max.apply(null, trades.map(function(t){return parseFloat(t.pnl||0);})) : 0;
+  var worst = total ? Math.min.apply(null, trades.map(function(t){return parseFloat(t.pnl||0);})) : 0;
+  return { wins:wins, losses:losses, bes:bes, total:total, pnl:pnl, wr:wr, lossStreak:maxLs, best:best, worst:worst };
+}
+
+// ── HEXAGON LOGO ──────────────────────────────────────────────────────────────
+function HexLogo({ size = 40 }) {
+  var r = size / 2;
+  var cx = r, cy = r;
+  var ir = r - 2;
+  // Pointy-top hexagon
+  var pts = [0,1,2,3,4,5].map(function(i) {
+    var angle = (Math.PI / 180) * (60 * i - 90);
+    return (cx + ir * Math.cos(angle)).toFixed(2) + "," + (cy + ir * Math.sin(angle)).toFixed(2);
+  }).join(" ");
+  return (
+    <svg width={size} height={size} viewBox={"0 0 " + size + " " + size} style={{flexShrink:0}}>
+      <defs>
+        <linearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#9B4DCA"/>
+          <stop offset="100%" stopColor="#5B1E8C"/>
+        </linearGradient>
+        <filter id="hexGlow">
+          <feGaussianBlur stdDeviation="1.5" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <polygon points={pts} fill="url(#hexGrad)" filter="url(#hexGlow)" stroke="#C084FC" strokeWidth="0.8" strokeOpacity="0.6"/>
+      <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="middle"
+        style={{fontSize: size*0.32 + "px", fontWeight:"900", fill:"#fff", fontFamily:"'Courier New',monospace", letterSpacing:"1px"}}>
+        N
+      </text>
+    </svg>
+  );
+}
+
+// ── CARD WRAPPER ──────────────────────────────────────────────────────────────
+function Card(props) {
+  return (
+    <div style={Object.assign({ background:C.card, borderRadius:"16px", border:"1px solid "+C.border, padding:props.p||"16px", boxShadow:"0 2px 12px rgba(0,0,0,0.06)" }, props.style||{})}>
+      {props.children}
+    </div>
+  );
+}
+
+// ── NEWS DETECTOR ─────────────────────────────────────────────────────────────
+function NewsDetector() {
+  var [now, setNow] = useState(new Date());
+  useEffect(function() {
+    var t = setInterval(function(){ setNow(new Date()); }, 30000);
+    return function(){ clearInterval(t); };
+  }, []);
+
+  var etNow = new Date(now.getTime() - 4*60*60*1000);
+  var dow = etNow.getDay();
+  var curMins = etNow.getHours()*60 + etNow.getMinutes();
+
+  if (dow===0||dow===6) {
+    return (
+      <Card>
+        <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+          <div style={{width:"36px",height:"36px",borderRadius:"50%",background:C.green+"20",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"16px",flexShrink:0}}>OK</div>
+          <div>
+            <div style={{fontSize:"11px",fontWeight:"700",color:C.text,letterSpacing:"1px"}}>NOTICIAS - SIN IMPACTO</div>
+            <div style={{fontSize:"12px",color:C.muted,marginTop:"2px"}}>Fin de semana. Mercado cerrado.</div>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  var todayNews = WEEKLY_NEWS.filter(function(n){return n.day===dow;}).map(function(n){
+    return Object.assign({},n,{diff:n.hour*60+n.min-curMins});
+  }).filter(function(n){return n.diff>-30;}).sort(function(a,b){return a.diff-b.diff;});
+
+  var next = todayNews[0];
+  if (!next) {
+    return (
+      <Card>
+        <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+          <div style={{width:"36px",height:"36px",borderRadius:"50%",background:C.green+"20",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"14px",color:C.green,fontWeight:"900",flexShrink:0}}>OK</div>
+          <div>
+            <div style={{fontSize:"11px",fontWeight:"700",color:C.text,letterSpacing:"1px"}}>SIN NOTICIAS HOY</div>
+            <div style={{fontSize:"12px",color:C.muted,marginTop:"2px"}}>Puedes operar con normalidad en todas las cuentas.</div>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  var isNow = next.diff>-5 && next.diff<=5;
+  var danger = next.impact==="CRITICAL" && next.diff>0 && next.diff<=30;
+  var warn = next.impact==="HIGH" && next.diff>0 && next.diff<=15;
+  var alertColor = isNow||danger ? C.red : warn ? C.amber : C.blue;
+
+  var msg;
+  if (isNow) msg = next.name+" EN CURSO - NO OPERAR en Five Trader";
+  else if (danger) msg = next.name+" en "+next.diff+" min - EVITA Five Trader";
+  else if (warn) msg = next.name+" en "+next.diff+" min - Espera despues";
+  else if (next.diff<=0) msg = next.name+" ya publicado (hace "+Math.abs(next.diff)+" min)";
+  else {
+    var h=Math.floor(next.diff/60), m=next.diff%60;
+    msg = "Proxima: "+next.name+" en "+(h>0?h+"h ":"")+m+"min ("+next.hour+":"+(next.min<10?"0":"")+next.min+" ET)";
+  }
+
+  return (
+    <Card style={{borderLeft:"4px solid "+alertColor}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"8px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+          <div style={{width:"32px",height:"32px",borderRadius:"50%",background:alertColor+"15",display:"flex",alignItems:"center",justifyContent:"center",color:alertColor,fontWeight:"900",fontSize:"12px",flexShrink:0}}>!</div>
+          <div>
+            <div style={{fontSize:"10px",fontWeight:"700",color:alertColor,letterSpacing:"1px"}}>ALERTA DE NOTICIAS</div>
+            <div style={{fontSize:"11px",color:C.text,marginTop:"2px",fontWeight:"500"}}>{msg}</div>
+          </div>
+        </div>
+        <div style={{fontSize:"9px",color:C.muted,whiteSpace:"nowrap",marginLeft:"8px"}}>ET LIVE</div>
+      </div>
+      {(isNow||danger) && (
+        <div style={{background:C.red+"10",borderRadius:"8px",padding:"6px 10px",fontSize:"10px",color:C.red,fontWeight:"600"}}>
+          Five Trader: NO OPERAR durante noticias de alto impacto
+        </div>
+      )}
+      <div style={{display:"flex",gap:"6px",marginTop:"8px",flexWrap:"wrap"}}>
+        {todayNews.slice(0,3).map(function(n,i){
+          var nc = n.impact==="CRITICAL"?C.red:C.amber;
+          return (
+            <div key={i} style={{background:nc+"10",border:"1px solid "+nc+"30",borderRadius:"20px",padding:"3px 10px",fontSize:"9px",color:nc,fontWeight:"600"}}>
+              {n.name} {n.hour}:{n.min<10?"0":""}{n.min}ET
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+// ── ACCOUNT INTEL PANEL ───────────────────────────────────────────────────────
+function AccountIntelPanel(props) {
+  var trades = props.trades;
+  var activeAcc = props.activeAcc;
+  var acc = ACCOUNTS[activeAcc];
+  var accTrades = [...trades.filter(function(t){return t.account===activeAcc;})].sort(function(a,b){return new Date(a.date)-new Date(b.date);});
+  var pnl = accTrades.reduce(function(s,t){return s+parseFloat(t.pnl||0);},0);
+  var bal = acc.start + pnl;
+  var wins = accTrades.filter(function(t){return t.result==="WIN";}).length;
+  var losses = accTrades.filter(function(t){return t.result==="LOSS";}).length;
+  var total = accTrades.length;
+  var wr = total?(wins/total*100):0;
+  var avgWin = wins?accTrades.filter(function(t){return t.result==="WIN";}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0)/wins:0;
+  var avgLoss = losses?Math.abs(accTrades.filter(function(t){return t.result==="LOSS";}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0)/losses):0;
+
+  function MetricRow(p) {
+    return (
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:"1px solid "+C.border}}>
+        <span style={{fontSize:"11px",color:C.muted,fontWeight:"500"}}>{p.label}</span>
+        <span style={{fontSize:"13px",fontWeight:"700",color:p.color||C.text,fontFamily:"'Courier New',monospace"}}>{p.value}</span>
+      </div>
+    );
+  }
+
+  if (activeAcc==="C") {
+    var peak=acc.start,rb=acc.start;
+    accTrades.forEach(function(t){rb+=parseFloat(t.pnl||0);if(rb>peak)peak=rb;});
+    var umbral=peak-3000, colchon=bal-umbral;
+    var colchonPct=Math.min((colchon/3000)*100,100);
+    var colchonColor=colchon<1000?C.red:colchon<1500?C.amber:C.green;
+    var riesgoMin=Math.min(colchon*.10,300), riesgoMax=Math.min(colchon*.17,500);
+    var sesiones=avgWin>0?Math.ceil((acc.target-bal)/avgWin):0;
+    var riesgo=colchon<1000?"CRITICO":colchon<1500?"PRECAUCION":colchon<2500?"MODERADO":"BAJO";
+    var riesgoColor=colchon<1000?C.red:colchon<1500?C.amber:colchon<2500?C.amber:C.green;
+    return (
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+            <div style={{width:"32px",height:"32px",borderRadius:"50%",background:C.purple+"15",border:"2px solid "+C.purple,display:"flex",alignItems:"center",justifyContent:"center",color:C.purple,fontWeight:"900",fontSize:"12px"}}>A</div>
+            <div>
+              <div style={{fontSize:"13px",fontWeight:"700",color:C.text}}>APEX PA - INTEL</div>
+              <div style={{fontSize:"10px",color:C.muted}}>Trailing Drawdown $3,000</div>
+            </div>
+          </div>
+          <div style={{background:riesgoColor+"15",border:"1px solid "+riesgoColor+"30",borderRadius:"20px",padding:"4px 12px",fontSize:"10px",fontWeight:"700",color:riesgoColor}}>{riesgo}</div>
+        </div>
+        <MetricRow label="Balance actual" value={"$"+bal.toLocaleString("en-US",{minimumFractionDigits:2})} color={pnl>=0?C.green:C.red}/>
+        <MetricRow label="Colchon actual" value={"$"+colchon.toFixed(0)} color={colchonColor}/>
+        <MetricRow label="Colchon recomendado" value="$2,500" color={C.amber}/>
+        <MetricRow label="Umbral trailing" value={"$"+umbral.toFixed(0)} color={umbral>=acc.start?C.green:C.amber}/>
+        <MetricRow label="Riesgo/trade sugerido" value={"$"+riesgoMin.toFixed(0)+"-$"+riesgoMax.toFixed(0)} color={C.blue}/>
+        <MetricRow label="Win Rate" value={wr.toFixed(0)+"% ("+wins+"W/"+losses+"L)"} color={wr>55?C.green:C.amber}/>
+        <MetricRow label="Sesiones para meta" value={sesiones>0?"~"+sesiones+" trades":"-"} color={C.muted}/>
+        <MetricRow label="Pico historico" value={"$"+peak.toFixed(0)} color={C.purple}/>
+        <div style={{marginTop:"12px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:C.muted,marginBottom:"5px"}}>
+            <span>COLCHON DISPONIBLE</span>
+            <span style={{color:colchonColor,fontWeight:"700"}}>{colchonPct.toFixed(0)}%</span>
+          </div>
+          <div style={{background:C.border,borderRadius:"6px",height:"8px",overflow:"hidden"}}>
+            <div style={{width:colchonPct+"%",height:"100%",background:colchonColor,borderRadius:"6px",transition:"width 1s ease"}}/>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:"9px",color:C.muted,marginTop:"3px"}}>
+            <span>UMBRAL ${umbral.toFixed(0)}</span>
+            <span>ACTUAL ${bal.toFixed(0)}</span>
+            <span>PICO ${peak.toFixed(0)}</span>
+          </div>
+        </div>
+        <div style={{background:colchon<2500?C.red+"08":C.green+"08",border:"1px solid "+(colchon<2500?C.red:C.green)+"20",borderRadius:"10px",padding:"10px",marginTop:"10px",fontSize:"11px",color:C.text,lineHeight:"1.6"}}>
+          {colchon>=2500
+            ? "Colchon saludable. Puedes arriesgar $"+riesgoMin.toFixed(0)+"-$"+riesgoMax.toFixed(0)+" por trade. "+(umbral>=acc.start?"Trailing FIJO en $"+umbral.toFixed(0)+" - acumula con libertad.":"Faltan $"+Math.max(103000-bal,0).toFixed(0)+" para fijar el trailing.")
+            : "Colchon bajo el recomendado ($2,500). Reduce tamano de posicion hasta recuperar margen."}
+        </div>
+      </Card>
+    );
+  }
+
+  if (activeAcc==="B") {
+    var colchonB=bal-(acc.start-1000);
+    var colchonPctB=Math.min((colchonB/1000)*100,100);
+    var colchonColorB=colchonB<200?C.red:colchonB<400?C.amber:C.green;
+    var diasRentables=[...new Set(accTrades.filter(function(t){return parseFloat(t.pnl||0)>0;}).map(function(t){return t.date;}))].length;
+    var totalPagadoB=PAYOUTS.B.reduce(function(s,p){return s+p.amount;},0);
+    var sesionesB=avgWin>0?Math.ceil((acc.target-bal)/avgWin):0;
+    return (
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+            <div style={{width:"32px",height:"32px",borderRadius:"50%",background:C.green+"15",border:"2px solid "+C.green,display:"flex",alignItems:"center",justifyContent:"center",color:C.green,fontWeight:"900",fontSize:"14px"}}>5</div>
+            <div>
+              <div style={{fontSize:"13px",fontWeight:"700",color:C.text}}>FIVE TRADER - INTEL</div>
+              <div style={{fontSize:"10px",color:C.muted}}>DD diario: $500 - Max total: $1,000</div>
+            </div>
+          </div>
+          <div style={{background:wr>60?C.green+"15":C.amber+"15",border:"1px solid "+(wr>60?C.green:C.amber)+"30",borderRadius:"20px",padding:"4px 12px",fontSize:"10px",fontWeight:"700",color:wr>60?C.green:C.amber}}>{wr>60?"BAJO":"MODERADO"}</div>
+        </div>
+        <MetricRow label="Balance actual" value={"$"+bal.toLocaleString("en-US",{minimumFractionDigits:2})} color={pnl>=0?C.green:C.red}/>
+        <MetricRow label="Colchon disponible" value={"$"+colchonB.toFixed(0)} color={colchonColorB}/>
+        <MetricRow label="Drawdown diario max" value="$500" color={C.amber}/>
+        <MetricRow label="Dias rentables" value={diasRentables+"/3 requeridos"} color={diasRentables>=3?C.green:C.amber}/>
+        <MetricRow label="Total retirado" value={"$"+totalPagadoB.toFixed(2)} color={C.green}/>
+        <MetricRow label="Win Rate" value={wr.toFixed(0)+"% ("+wins+"W/"+losses+"L)"} color={wr>55?C.green:C.amber}/>
+        <MetricRow label="Sesiones para meta" value={sesionesB>0?"~"+sesionesB+" trades":"-"} color={C.muted}/>
+        <div style={{background:diasRentables>=3?C.green+"08":C.amber+"08",border:"1px solid "+(diasRentables>=3?C.green:C.amber)+"20",borderRadius:"10px",padding:"10px",marginTop:"10px",fontSize:"11px",color:C.text,lineHeight:"1.6"}}>
+          {diasRentables>=3
+            ? "Tienes los 3 dias rentables requeridos para payout. Balance $"+bal.toFixed(2)+" - Solicita cuando superes $"+acc.target.toLocaleString()+"."
+            : "Necesitas "+(3-diasRentables)+" dia"+(3-diasRentables!==1?"s":"")+" rentable"+(3-diasRentables!==1?"s":"")+" mas para payout. IMPORTANTE: NO OPERAR durante noticias de alto impacto."}
+        </div>
+      </Card>
+    );
+  }
+
+  if (activeAcc==="A") {
+    var maxDD=acc.start*.08, maxDia=acc.start*.04;
+    var colchonA=bal-(acc.start-maxDD);
+    var colchonPctA=Math.min((colchonA/maxDD)*100,100);
+    var colchonColorA=colchonA<1000?C.red:colchonA<2000?C.amber:C.green;
+    var sesionesA=avgWin>0?Math.ceil((acc.target-bal)/avgWin):0;
+    var riesgoA=colchonA<1000?"CRITICO":colchonA<2000?"PRECAUCION":"BAJO";
+    return (
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+            <div style={{width:"32px",height:"32px",borderRadius:"50%",background:C.blue+"15",border:"2px solid "+C.blue,display:"flex",alignItems:"center",justifyContent:"center",color:C.blue,fontWeight:"900",fontSize:"14px"}}>O</div>
+            <div>
+              <div style={{fontSize:"13px",fontWeight:"700",color:C.text}}>PRO XP - INTEL</div>
+              <div style={{fontSize:"10px",color:C.muted}}>DD diario: ${maxDia.toFixed(0)} - DD total: ${maxDD.toFixed(0)}</div>
+            </div>
+          </div>
+          <div style={{background:colchonColorA+"15",border:"1px solid "+colchonColorA+"30",borderRadius:"20px",padding:"4px 12px",fontSize:"10px",fontWeight:"700",color:colchonColorA}}>{riesgoA}</div>
+        </div>
+        <MetricRow label="Balance actual" value={"$"+bal.toLocaleString("en-US",{minimumFractionDigits:2})} color={pnl>=0?C.green:C.red}/>
+        <MetricRow label="Colchon actual" value={"$"+colchonA.toFixed(0)} color={colchonColorA}/>
+        <MetricRow label="Colchon recomendado" value={"$"+(maxDD*.6).toFixed(0)} color={C.amber}/>
+        <MetricRow label="DD diario maximo" value={"$"+maxDia.toFixed(0)} color={C.amber}/>
+        <MetricRow label="DD total maximo" value={"$"+maxDD.toFixed(0)} color={C.amber}/>
+        <MetricRow label="Win Rate" value={wr.toFixed(0)+"% ("+wins+"W/"+losses+"L)"} color={wr>55?C.green:C.amber}/>
+        <MetricRow label="Sesiones para meta" value={sesionesA>0?"~"+sesionesA+" trades":"-"} color={C.muted}/>
+        <div style={{marginTop:"12px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:C.muted,marginBottom:"5px"}}>
+            <span>COLCHON DD</span>
+            <span style={{color:colchonColorA,fontWeight:"700"}}>{colchonPctA.toFixed(0)}%</span>
+          </div>
+          <div style={{background:C.border,borderRadius:"6px",height:"8px",overflow:"hidden"}}>
+            <div style={{width:colchonPctA+"%",height:"100%",background:colchonColorA,borderRadius:"6px"}}/>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+  return null;
+}
+
+// ── JARVIS ────────────────────────────────────────────────────────────────────
+function JarvisPanel(props) {
+  var trades = props.trades;
+  var onAdd = props.onAdd;
+  var onDelLast = props.onDelLast;
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState("");
+  var [loading, setLoading] = useState(false);
+  var [apiKey, setApiKey] = useState(function(){ try{return localStorage.getItem("nexus_api_key")||"";}catch(e){return "";} });
+  var [tempKey, setTempKey] = useState("");
+  var [showKey, setShowKey] = useState(false);
+  var endRef = useRef(null);
+  var stats = useStats(trades);
+
+  useEffect(function(){
+    if(endRef.current) endRef.current.scrollIntoView({behavior:"smooth"});
+  },[messages]);
+
+  function buildCtx() {
+    var totalPnl = Object.keys(ACCOUNTS).reduce(function(s,k){return s+trades.filter(function(t){return t.account===k;}).reduce(function(a,t){return a+parseFloat(t.pnl||0);},0);},0);
+    var apexT = trades.filter(function(t){return t.account==="C";}).sort(function(a,b){return new Date(a.date)-new Date(b.date);});
+    var pk=ACCOUNTS.C.start,rb=ACCOUNTS.C.start;
+    apexT.forEach(function(t){rb+=parseFloat(t.pnl||0);if(rb>pk)pk=rb;});
+    var apexBal=ACCOUNTS.C.start+apexT.reduce(function(s,t){return s+parseFloat(t.pnl||0);},0);
+    var colchon=apexBal-(pk-3000);
+    var last5=[...trades].sort(function(a,b){return new Date(b.date)-new Date(a.date);}).slice(0,5);
+    return "Eres JARVIS, asistente de trading de Junior. Hablas en espanol, eres directo y conciso.\n\nGESTION DE TRADES: Cuando Junior quiera agregar un trade, responde y agrega al final:\nTRADE_ACTION:{\"action\":\"add\",\"account\":\"C\",\"direction\":\"LONG\",\"pnl\":\"500\",\"result\":\"WIN\",\"notes\":\"descripcion\",\"date\":\""+new Date().toISOString().split("T")[0]+"\"}\nCuentas: A=Pro XP, B=Five Trader, C=Apex PA.\nPara borrar: TRADE_ACTION:{\"action\":\"delete_last\"}\n\nDATOS:\n- P&L total: "+(totalPnl>=0?"+":"")+"$"+totalPnl.toFixed(2)+"\n- Trades: "+stats.total+" | WR: "+stats.wr.toFixed(0)+"% | "+stats.wins+"W/"+stats.losses+"L\n- Apex PA: $"+apexBal.toFixed(2)+" | Colchon: $"+colchon.toFixed(2)+"\n- Pro XP: $"+(ACCOUNTS.A.start+trades.filter(function(t){return t.account==="A";}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0)).toFixed(2)+"\n- Five Trader: $"+(ACCOUNTS.B.start+trades.filter(function(t){return t.account==="B";}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0)).toFixed(2)+"\nULTIMOS 5:\n"+last5.map(function(t){return "- "+t.date+" | "+(ACCOUNTS[t.account]?ACCOUNTS[t.account].label:t.account)+" | "+t.direction+" | "+t.result+" | "+fmt(t.pnl);}).join("\n")+"\nREGLAS: 1 trade/dia, para en 2 LOSS, sin BE, riesgo Apex $300-500, NAS100 NY 8-11AM ET.\nMETA: $1M fondeo + $50K real. Maximo 3-4 oraciones.";
+  }
+
+  async function send(msg, auto) {
+    if (!apiKey){setShowKey(true);return;}
+    if (!msg.trim()) return;
+    var um = {role:"user",content:msg};
+    if (!auto) setMessages(function(p){return [...p,um];});
+    setLoading(true);
+    try {
+      var hist = [...messages,um].map(function(m){return {role:m.role,content:m.content};});
+      var res = await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "x-api-key":apiKey,
+          "anthropic-version":"2023-06-01",
+          "anthropic-dangerous-direct-browser-access":"true"
+        },
+        body:JSON.stringify({model:"claude-sonnet-4-5",max_tokens:600,system:buildCtx(),messages:hist})
+      });
+      var data = await res.json();
+      if (data.content && data.content[0]) {
+        var text = data.content[0].text;
+        var m = text.match(/TRADE_ACTION:(\{.*?\})/);
+        if (m) {
+          try {
+            var act = JSON.parse(m[1]);
+            if (act.action==="add"&&onAdd) { onAdd({id:Date.now().toString(),date:act.date||new Date().toISOString().split("T")[0],account:act.account||"C",direction:act.direction||"LONG",entry:"",sl:"",tp:"",exit:"",contracts:act.account==="C"?"4":"1",pnl:act.pnl||"0",result:act.result||"WIN",rr:"",notes:act.notes||"Via Jarvis"}); text=text.replace(/TRADE_ACTION:(\{.*?\})/,"").trim()+"\n\nTrade registrado en NEXUS"; }
+            else if (act.action==="delete_last"&&onDelLast) { onDelLast(); text=text.replace(/TRADE_ACTION:(\{.*?\})/,"").trim()+"\n\nUltimo trade eliminado"; }
+          } catch(e){text=text.replace(/TRADE_ACTION:(\{.*?\})/,"").trim();}
+        }
+        setMessages(function(p){return [...p,{role:"assistant",content:text}];});
+      } else if(data.error){setMessages(function(p){return [...p,{role:"assistant",content:"Error: "+data.error.message}];});}
+    } catch(e){setMessages(function(p){return [...p,{role:"assistant",content:"Error de conexion. Verifica tu API key."}];});}
+    setLoading(false);setInput("");
+  }
+
+  var quickBtns=[["Estado","Dame un resumen de mi estado hoy."],["Riesgos","Cuales son mis principales riesgos?"],["Operar?","Debo operar hoy segun mi historial?"],["Patrones","Que patrones negativos detectas?"],["Payouts","Cuando sacar el proximo payout?"],["Apex","Analiza mi Apex y el trailing drawdown."]];
+
+  if (!apiKey||showKey) return (
+    <Card>
+      <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"16px"}}>
+        <div style={{width:"48px",height:"48px",borderRadius:"50%",background:"linear-gradient(135deg,"+C.blue+","+C.purple+")",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px",fontWeight:"900",color:"#fff",flexShrink:0}}>J</div>
+        <div>
+          <div style={{fontSize:"16px",fontWeight:"800",color:C.text}}>JARVIS AI</div>
+          <div style={{fontSize:"11px",color:C.muted}}>Claude AI - Asistente de trading personal</div>
+        </div>
+      </div>
+      <div style={{background:C.blue+"08",border:"1px solid "+C.blue+"20",borderRadius:"12px",padding:"12px",marginBottom:"14px",fontSize:"12px",color:C.text,lineHeight:"1.7"}}>
+        Conecta tu API key de Anthropic para activar Jarvis con inteligencia real. Podra analizar tus trades, detectar patrones, recomendarte cuando operar y agregar trades via chat.
+      </div>
+      <input type="password" value={tempKey} onChange={function(e){setTempKey(e.target.value);}} placeholder="sk-ant-api03-..."
+        style={{width:"100%",border:"2px solid "+C.border,borderRadius:"10px",padding:"12px 14px",color:C.text,fontSize:"13px",outline:"none",background:C.light,boxSizing:"border-box",marginBottom:"10px"}}/>
+      <button onClick={function(){
+        if(tempKey.startsWith("sk-ant")){try{localStorage.setItem("nexus_api_key",tempKey);}catch(e){}setApiKey(tempKey);setShowKey(false);setTempKey("");send("Saludame brevemente y dame un analisis rapido de mi situacion.",true);}
+        else alert("API key invalida. Debe empezar con sk-ant-");
+      }} style={{width:"100%",padding:"13px",background:"linear-gradient(135deg,"+C.blue+","+C.purple+")",border:"none",color:"#fff",borderRadius:"12px",cursor:"pointer",fontSize:"14px",fontWeight:"700",letterSpacing:"1px"}}>
+        ACTIVAR JARVIS
+      </button>
+    </Card>
+  );
+
+  return (
+    <Card style={{display:"flex",flexDirection:"column",gap:"12px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+          <div style={{position:"relative"}}>
+            <div style={{width:"40px",height:"40px",borderRadius:"50%",background:"linear-gradient(135deg,"+C.blue+","+C.purple+")",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"16px",fontWeight:"900",color:"#fff"}}>J</div>
+            <div style={{position:"absolute",bottom:0,right:0,width:"10px",height:"10px",borderRadius:"50%",background:loading?C.amber:C.green,border:"2px solid "+C.card}}/>
+          </div>
+          <div>
+            <div style={{fontSize:"14px",fontWeight:"800",color:C.text}}>JARVIS AI</div>
+            <div style={{fontSize:"10px",color:C.muted}}>{loading?"Analizando...":"Listo"}</div>
+          </div>
+        </div>
+        <button onClick={function(){setShowKey(true);setMessages([]);}} style={{padding:"5px 12px",background:C.light,border:"1px solid "+C.border,borderRadius:"20px",color:C.muted,fontSize:"10px",cursor:"pointer",fontWeight:"500"}}>Cambiar Key</button>
+      </div>
+      <div style={{maxHeight:"280px",overflowY:"auto",display:"flex",flexDirection:"column",gap:"8px",WebkitOverflowScrolling:"touch"}}>
+        {messages.length===0&&!loading&&<div style={{textAlign:"center",padding:"24px",color:C.muted,fontSize:"12px"}}>Toca un boton rapido o escribe tu pregunta</div>}
+        {messages.map(function(m,i){
+          return (
+            <div key={i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start"}}>
+              <div style={{maxWidth:"85%",padding:"10px 14px",borderRadius:m.role==="user"?"16px 16px 4px 16px":"16px 16px 16px 4px",background:m.role==="user"?"linear-gradient(135deg,"+C.blue+","+C.purple+")":C.light,color:m.role==="user"?"#fff":C.text,fontSize:"12px",lineHeight:"1.6",whiteSpace:"pre-wrap",boxShadow:"0 2px 8px rgba(0,0,0,0.08)"}}>
+                {m.content}
+              </div>
+            </div>
+          );
+        })}
+        {loading&&<div style={{display:"flex",justifyContent:"flex-start"}}><div style={{padding:"12px 16px",borderRadius:"16px 16px 16px 4px",background:C.light,color:C.muted,fontSize:"20px",letterSpacing:"4px"}}>...</div></div>}
+        <div ref={endRef}/>
+      </div>
+      <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
+        {quickBtns.map(function(b){
+          return (
+            <button key={b[0]} onClick={function(){setMessages(function(p){return [...p,{role:"user",content:b[1]}];});send(b[1],true);}} disabled={loading}
+              style={{padding:"6px 12px",background:C.light,border:"1px solid "+C.border,borderRadius:"20px",color:loading?C.muted:C.blue,fontSize:"10px",cursor:loading?"not-allowed":"pointer",fontWeight:"600"}}>
+              {b[0]}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{display:"flex",gap:"8px",alignItems:"center"}}>
+        <input value={input} onChange={function(e){setInput(e.target.value);}} onKeyDown={function(e){if(e.key==="Enter"&&!loading)send(input);}}
+          placeholder="Escribe tu pregunta..." disabled={loading}
+          style={{flex:1,border:"2px solid "+C.border,borderRadius:"24px",padding:"10px 16px",color:C.text,fontSize:"13px",outline:"none",background:C.light,boxSizing:"border-box"}}/>
+        <button onClick={function(){send(input);}} disabled={loading||!input.trim()}
+          style={{width:"44px",height:"44px",borderRadius:"50%",background:loading||!input.trim()?C.border:"linear-gradient(135deg,"+C.blue+","+C.purple+")",border:"none",color:"#fff",cursor:loading||!input.trim()?"not-allowed":"pointer",fontSize:"18px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          {loading?"...":">"}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+// ── CANDLESTICK BACKGROUND ────────────────────────────────────────────────────
+function CandleBG() {
+  var ref = useRef(null);
+  useEffect(function() {
+    var c = ref.current; if (!c) return;
+    var ctx = c.getContext("2d");
+    var W = c.width = window.innerWidth;
+    var H = c.height = window.innerHeight;
+    var raf;
+    var candleW = 18, gap = 8, total = Math.ceil(W / (candleW + gap)) + 4;
+    var candles = [];
+    var base = H * 0.5;
+    for (var i = 0; i < total; i++) {
+      var o = base + (Math.random() - 0.5) * 60;
+      var range = Math.random() * 40 + 10;
+      var bull = Math.random() > 0.45;
+      var c2 = bull ? o + range * (0.3 + Math.random() * 0.7) : o - range * (0.3 + Math.random() * 0.7);
+      candles.push({ o:o, c:c2, h:Math.min(o,c2)-Math.random()*15, l:Math.max(o,c2)+Math.random()*15, bull:bull, x:i*(candleW+gap), speed:0.2+Math.random()*0.15, alpha:0, targetAlpha:0.06+Math.random()*0.06 });
+    }
+    var offset = 0;
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      offset += 0.3;
+      if (offset > candleW + gap) {
+        offset = 0;
+        var first = candles.shift();
+        var last = candles[candles.length - 1];
+        var lp = last.c;
+        var no = lp + (Math.random() - 0.5) * 30;
+        var nr = Math.random() * 40 + 10;
+        var nb = Math.random() > 0.45;
+        var nc = nb ? no + nr * (0.3 + Math.random() * 0.7) : no - nr * (0.3 + Math.random() * 0.7);
+        candles.push({ o:no, c:nc, h:Math.min(no,nc)-Math.random()*15, l:Math.max(no,nc)+Math.random()*15, bull:nb, x:last.x+candleW+gap, speed:0.2+Math.random()*0.15, alpha:0, targetAlpha:0.06+Math.random()*0.06 });
+      }
+      candles.forEach(function(cd) {
+        cd.alpha += (cd.targetAlpha - cd.alpha) * 0.05;
+        var x = cd.x - offset;
+        var bullColor = cd.bull ? "rgba(6,214,160," : "rgba(230,57,70,";
+        ctx.beginPath(); ctx.moveTo(x+candleW/2,cd.h); ctx.lineTo(x+candleW/2,cd.l);
+        ctx.strokeStyle = bullColor+cd.alpha+")"; ctx.lineWidth=1; ctx.stroke();
+        ctx.fillStyle = bullColor+cd.alpha+")";
+        var top=Math.min(cd.o,cd.c), height=Math.abs(cd.o-cd.c)||2;
+        ctx.fillRect(x,top,candleW,height);
+      });
+      raf = requestAnimationFrame(draw);
+    }
+    draw();
+    return function(){ cancelAnimationFrame(raf); };
+  }, []);
+  return <canvas ref={ref} style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:0,opacity:1}}/>;
+}
+
+// ── MARKET CHART ──────────────────────────────────────────────────────────────
+function MarketChart() {
+  var [prices, setPrices] = useState({
+    NAS100:{price:19847.50,chg:1.24,vol:"ALTA"},
+    "S&P500":{price:5287.30,chg:0.87,vol:"MEDIA"},
+    GOLD:{price:2389.40,chg:-0.31,vol:"ALTA"},
+    BTC:{price:67420.00,chg:2.14,vol:"ALTA"},
+    "USD/JPY":{price:155.42,chg:-0.22,vol:"BAJA"},
+    DOW:{price:39284.00,chg:0.43,vol:"MEDIA"},
+  });
+  var [now, setNow] = useState(new Date());
+  var [history, setHistory] = useState(function() {
+    var arr=[]; var base=19800;
+    for(var i=0;i<30;i++){base+=(Math.random()-0.45)*15;arr.push(parseFloat(base.toFixed(2)));}
+    return arr;
+  });
+  useEffect(function() {
+    var t1 = setInterval(function() {
+      setPrices(function(prev) {
+        var next={};
+        Object.keys(prev).forEach(function(k){
+          var chg=prev[k].chg+(Math.random()-0.5)*0.12;
+          next[k]={price:parseFloat((prev[k].price*(1+(Math.random()-0.5)*0.0003)).toFixed(2)),chg:parseFloat(chg.toFixed(2)),vol:Math.abs(chg)>1.5?"ALTA":Math.abs(chg)>0.5?"MEDIA":"BAJA"};
+        });
+        return next;
+      });
+      setHistory(function(prev){
+        var next=[...prev.slice(1)];
+        next.push(parseFloat((prev[prev.length-1]*(1+(Math.random()-0.48)*0.0008)).toFixed(2)));
+        return next;
+      });
+      setNow(new Date());
+    }, 2000);
+    return function(){ clearInterval(t1); };
+  }, []);
+  var nas=prices["NAS100"];
+  var minH=Math.min.apply(null,history), maxH=Math.max.apply(null,history), range=maxH-minH||1;
+  var points=history.map(function(v,i){
+    var x=(i/(history.length-1))*100;
+    var y=100-((v-minH)/range)*100;
+    return x+","+y;
+  }).join(" ");
+  var etH=(now.getUTCHours()-4+24)%24;
+  var inNY=etH>=8&&etH<17, volHigh=etH>=8&&etH<11;
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:"12px"}}>
+      <Card>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"12px"}}>
+          <div>
+            <div style={{fontSize:"10px",color:C.muted,fontWeight:"700",letterSpacing:"1px",marginBottom:"4px"}}>NAS100 / NDX</div>
+            <div style={{fontSize:"30px",fontWeight:"900",color:C.text,fontFamily:"'Courier New',monospace",lineHeight:1}}>{nas.price.toLocaleString("en-US",{minimumFractionDigits:2})}</div>
+            <div style={{fontSize:"14px",fontWeight:"700",color:nas.chg>=0?C.green:C.red,marginTop:"4px"}}>{nas.chg>=0?"+":""}{nas.chg}% HOY</div>
+          </div>
+          <div style={{textAlign:"right"}}>
+            <div style={{background:inNY?C.green+"15":C.amber+"15",border:"1px solid "+(inNY?C.green:C.amber)+"30",borderRadius:"20px",padding:"4px 12px",fontSize:"10px",fontWeight:"700",color:inNY?C.green:C.amber,marginBottom:"6px"}}>{inNY?"NY ABIERTA":"CERRADA"}</div>
+            <div style={{fontSize:"10px",color:volHigh?C.red:C.muted,fontWeight:"600"}}>VOL: {nas.vol}</div>
+            <div style={{fontSize:"10px",color:C.muted,fontFamily:"'Courier New',monospace",marginTop:"2px"}}>{now.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} ET</div>
+          </div>
+        </div>
+        <div style={{background:C.light,borderRadius:"12px",padding:"12px",marginBottom:"10px"}}>
+          <svg width="100%" height="80" viewBox="0 0 100 100" preserveAspectRatio="none" style={{display:"block"}}>
+            <defs>
+              <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={nas.chg>=0?C.green:C.red} stopOpacity="0.3"/>
+                <stop offset="100%" stopColor={nas.chg>=0?C.green:C.red} stopOpacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <polygon points={"0,100 "+points+" 100,100"} fill="url(#gr)"/>
+            <polyline points={points} fill="none" stroke={nas.chg>=0?C.green:C.red} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:"9px",color:C.muted,marginTop:"4px"}}>
+            <span>30 ticks</span>
+            <span style={{color:nas.chg>=0?C.green:C.red,fontWeight:"700"}}>LIVE</span>
+            <span>{now.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</span>
+          </div>
+        </div>
+        <div style={{background:C.blue+"08",border:"1px solid "+C.blue+"20",borderRadius:"10px",padding:"10px",fontSize:"11px",color:C.text,lineHeight:"1.6"}}>
+          {volHigh&&nas.chg>1?"NAS100 alcista en apertura NY. Tu historial mejora en estas condiciones. Momento optimo para buscar setups.":
+           volHigh&&nas.chg<-1?"NAS100 bajista en apertura NY. Operar contra tendencia genera tus perdidas mas grandes. Espera confirmacion.":
+           inNY?"Sesion NY activa. NAS100 en consolidacion. Confirma el setup antes de entrar.":
+           "Fuera de sesion principal. Tu rendimiento es inferior fuera de 8-11 AM ET. Considera esperar."}
+        </div>
+      </Card>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px"}}>
+        {Object.keys(prices).map(function(sym){
+          var p=prices[sym]; var pos=p.chg>=0;
+          return (
+            <Card key={sym} p="10px">
+              <div style={{fontSize:"8px",color:C.muted,fontWeight:"700",letterSpacing:"0.5px",marginBottom:"4px"}}>{sym}</div>
+              <div style={{fontSize:"13px",fontWeight:"800",color:pos?C.green:C.red,fontFamily:"'Courier New',monospace"}}>{pos?"+":""}{p.chg}%</div>
+              <div style={{fontSize:"9px",color:C.muted,marginTop:"2px",fontWeight:"500"}}>{p.vol}</div>
+            </Card>
+          );
+        })}
+      </div>
+      <Card>
+        <div style={{fontSize:"11px",fontWeight:"700",color:C.muted,letterSpacing:"1px",marginBottom:"10px"}}>SESIONES DE MERCADO</div>
+        {[
+          ["Nueva York","8:00 - 17:00 ET",etH>=8&&etH<17,"Tu mejor ventana: 8-11 AM ET"],
+          ["Londres","3:00 - 12:00 ET",etH>=3&&etH<12,"Volatilidad moderada"],
+          ["Tokio","19:00 - 4:00 ET",etH>=19||etH<4,"Baja actividad en NAS100"],
+        ].map(function(s){
+          return (
+            <div key={s[0]} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:"1px solid "+C.border}}>
+              <div>
+                <div style={{fontSize:"12px",fontWeight:"700",color:s[2]?C.text:C.muted}}>{s[0]}</div>
+                <div style={{fontSize:"10px",color:C.muted}}>{s[1]}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{background:s[2]?C.green+"15":C.border,border:"1px solid "+(s[2]?C.green+"30":C.border),borderRadius:"20px",padding:"3px 10px",fontSize:"9px",fontWeight:"700",color:s[2]?C.green:C.muted,marginBottom:"2px"}}>{s[2]?"ACTIVA":"CERRADA"}</div>
+                <div style={{fontSize:"9px",color:C.muted}}>{s[3]}</div>
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+    </div>
+  );
+}
+
+// ── ACCOUNT CARDS ─────────────────────────────────────────────────────────────
+function AccountCards(props) {
+  var trades=props.trades, activeAcc=props.activeAcc, setActiveAcc=props.setActiveAcc;
+  return (
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"10px"}}>
+      {Object.keys(ACCOUNTS).map(function(k){
+        var acc=ACCOUNTS[k];
+        var pnl=trades.filter(function(t){return t.account===k;}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0);
+        var bal=acc.start+pnl;
+        var prog=Math.min(Math.max((pnl/(acc.target-acc.start))*100,0),100);
+        var isActive=k===activeAcc;
+        var accTrades=trades.filter(function(t){return t.account===k;});
+        var colchon="";
+        if(k==="C"){
+          var pk2=acc.start,rb2=acc.start;
+          accTrades.sort(function(a,b){return new Date(a.date)-new Date(b.date);}).forEach(function(t){rb2+=parseFloat(t.pnl||0);if(rb2>pk2)pk2=rb2;});
+          colchon="$"+(bal-(pk2-3000)).toFixed(0);
+        } else if(k==="B"){
+          colchon="$"+(bal-(acc.start-1000)).toFixed(0);
+        } else {
+          colchon="$"+(bal-(acc.start-acc.start*.08)).toFixed(0);
+        }
+        return (
+          <button key={k} onClick={function(){setActiveAcc(k);}}
+            style={{background:isActive?"linear-gradient(135deg,"+acc.color+"10,"+acc.color+"05)":C.card,border:"2px solid "+(isActive?acc.color:C.border),borderRadius:"16px",padding:"12px",cursor:"pointer",textAlign:"left",boxShadow:isActive?"0 4px 20px "+acc.color+"22":"0 2px 8px rgba(0,0,0,0.05)",transition:"all .3s"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"6px"}}>
+              <div style={{width:"28px",height:"28px",borderRadius:"50%",background:acc.color+"15",border:"2px solid "+acc.color,display:"flex",alignItems:"center",justifyContent:"center",color:acc.color,fontWeight:"900",fontSize:"12px"}}>{acc.icon}</div>
+              <span style={{fontSize:"8px",color:C.muted,fontWeight:"600"}}>{acc.label}</span>
+            </div>
+            <div style={{fontSize:"15px",fontWeight:"800",color:pnl>=0?C.green:C.red,fontFamily:"'Courier New',monospace",marginBottom:"2px"}}>{fmt(pnl)}</div>
+            <div style={{fontSize:"9px",color:C.muted,marginBottom:"6px"}}>Col: {colchon}</div>
+            <div style={{background:C.border,borderRadius:"4px",height:"4px",overflow:"hidden"}}>
+              <div style={{width:prog+"%",height:"100%",background:acc.color,borderRadius:"4px"}}/>
+            </div>
+            <div style={{fontSize:"8px",color:C.muted,marginTop:"3px"}}>{prog.toFixed(0)}% META</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── LOG FORM ──────────────────────────────────────────────────────────────────
+function LogForm(props) {
+  var form=props.form,upd=props.upd,submit=props.submit,editId=props.editId,onCancel=props.onCancel;
+  return (
+    <Card>
+      <div style={{fontSize:"12px",fontWeight:"700",color:C.text,letterSpacing:"1px",marginBottom:"16px"}}>{editId?"EDITAR OPERACION":"REGISTRAR OPERACION"}</div>
+      <div style={{marginBottom:"12px"}}>
+        <div style={{fontSize:"10px",color:C.muted,fontWeight:"600",marginBottom:"6px"}}>CUENTA</div>
+        <div style={{display:"flex",gap:"6px"}}>
+          {Object.keys(ACCOUNTS).map(function(k){
+            var acc=ACCOUNTS[k];
+            return (
+              <button key={k} onClick={function(){upd({account:k});}}
+                style={{flex:1,padding:"8px",borderRadius:"10px",cursor:"pointer",border:"2px solid "+(form.account===k?acc.color:C.border),background:form.account===k?acc.color+"10":C.light,color:form.account===k?acc.color:C.muted,fontSize:"10px",fontWeight:"600"}}>
+                {acc.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{marginBottom:"12px"}}>
+        <div style={{fontSize:"10px",color:C.muted,fontWeight:"600",marginBottom:"6px"}}>FECHA</div>
+        <input type="date" value={form.date} onChange={function(e){upd({date:e.target.value});}}
+          style={{width:"100%",border:"2px solid "+C.border,borderRadius:"10px",padding:"10px 12px",color:C.text,fontSize:"13px",outline:"none",background:C.light,boxSizing:"border-box"}}/>
+      </div>
+      <div style={{display:"flex",gap:"6px",marginBottom:"12px"}}>
+        {[["LONG",C.green],["SHORT",C.red]].map(function(d){
+          return <button key={d[0]} onClick={function(){upd({direction:d[0]});}} style={{flex:1,padding:"10px",borderRadius:"10px",cursor:"pointer",border:"2px solid "+(form.direction===d[0]?d[1]:C.border),background:form.direction===d[0]?d[1]+"10":C.light,color:form.direction===d[0]?d[1]:C.muted,fontSize:"13px",fontWeight:"700"}}>{d[0]}</button>;
+        })}
+      </div>
+      {["ENTRY","STOP LOSS","TAKE PROFIT"].map(function(label,i){
+        var key=["entry","sl","tp"][i];
+        return (
+          <div key={key} style={{marginBottom:"10px"}}>
+            <div style={{fontSize:"10px",color:C.muted,fontWeight:"600",marginBottom:"5px"}}>{label}</div>
+            <input type="number" value={form[key]} onChange={function(e){var p={};p[key]=e.target.value;upd(p);}} placeholder="0"
+              style={{width:"100%",border:"2px solid "+C.border,borderRadius:"10px",padding:"10px 12px",color:C.text,fontSize:"14px",outline:"none",background:C.light,boxSizing:"border-box"}}/>
+          </div>
+        );
+      })}
+      {form.rr&&<div style={{background:C.purple+"08",border:"1px solid "+C.purple+"20",borderRadius:"10px",padding:"10px",marginBottom:"12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:"10px",color:C.purple,fontWeight:"700"}}>R:R CALCULADO</span><span style={{fontSize:"20px",fontWeight:"800",color:C.purple,fontFamily:"'Courier New',monospace"}}>1:{form.rr}</span></div>}
+      <div style={{marginBottom:"12px"}}>
+        <div style={{fontSize:"10px",color:C.muted,fontWeight:"600",marginBottom:"5px"}}>P&amp;L EN $ *</div>
+        <input type="number" value={form.pnl} onChange={function(e){upd({pnl:e.target.value});}} placeholder="ej: -50 o 214.45"
+          style={{width:"100%",border:"2px solid "+C.border,borderRadius:"10px",padding:"10px 12px",color:C.text,fontSize:"14px",outline:"none",background:C.light,boxSizing:"border-box"}}/>
+      </div>
+      <div style={{display:"flex",gap:"6px",marginBottom:"12px"}}>
+        {[["WIN",C.green],["LOSS",C.red],["BE",C.amber]].map(function(r){
+          return <button key={r[0]} onClick={function(){upd({result:r[0]});}} style={{flex:1,padding:"10px",borderRadius:"10px",cursor:"pointer",border:"2px solid "+(form.result===r[0]?r[1]:C.border),background:form.result===r[0]?r[1]+"10":C.light,color:form.result===r[0]?r[1]:C.muted,fontSize:"13px",fontWeight:"700"}}>{r[0]}</button>;
+        })}
+      </div>
+      <div style={{marginBottom:"14px"}}>
+        <div style={{fontSize:"10px",color:C.muted,fontWeight:"600",marginBottom:"5px"}}>NOTAS</div>
+        <textarea value={form.notes} onChange={function(e){upd({notes:e.target.value});}} placeholder="Setup, errores, lecciones..." rows={2}
+          style={{width:"100%",resize:"none",border:"2px solid "+C.border,borderRadius:"10px",padding:"10px 12px",color:C.text,fontSize:"13px",outline:"none",background:C.light,boxSizing:"border-box"}}/>
+      </div>
+      <button onClick={submit} style={{width:"100%",padding:"14px",background:"linear-gradient(135deg,"+C.blue+","+C.purple+")",border:"none",color:"#fff",borderRadius:"12px",cursor:"pointer",fontSize:"14px",fontWeight:"700",letterSpacing:"1px",boxShadow:"0 4px 16px "+C.blue+"33"}}>
+        {editId?"GUARDAR CAMBIOS":"REGISTRAR TRADE"}
+      </button>
+      {editId&&<button onClick={onCancel} style={{width:"100%",padding:"10px",background:"transparent",border:"1px solid "+C.border,color:C.muted,borderRadius:"12px",cursor:"pointer",fontSize:"12px",marginTop:"8px"}}>CANCELAR</button>}
+    </Card>
+  );
+}
+
+// ── HISTORIAL ─────────────────────────────────────────────────────────────────
+function Historial(props) {
+  var trades=props.trades, onEdit=props.onEdit, onDelete=props.onDelete;
+  var [fa,setFa]=useState("ALL");
+  var [fr,setFr]=useState("ALL");
+  var filtered=[...trades].filter(function(t){return fa==="ALL"||t.account===fa;}).filter(function(t){return fr==="ALL"||t.result===fr;}).sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+  return (
+    <div>
+      <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"12px"}}>
+        {[["ALL","Todas",C.blue],["A","Pro XP",C.blue],["B","5Trader",C.green],["C","Apex",C.purple]].map(function(x){
+          return <button key={x[0]} onClick={function(){setFa(x[0]);}} style={{padding:"6px 12px",borderRadius:"20px",cursor:"pointer",border:"2px solid "+(fa===x[0]?x[2]:C.border),background:fa===x[0]?x[2]+"10":C.card,color:fa===x[0]?x[2]:C.muted,fontSize:"10px",fontWeight:"600"}}>{x[1]}</button>;
+        })}
+        {[["ALL","Todos",C.blue],["WIN","WIN",C.green],["LOSS","LOSS",C.red],["BE","BE",C.amber]].map(function(x){
+          return <button key={x[0]+"r"} onClick={function(){setFr(x[0]);}} style={{padding:"6px 12px",borderRadius:"20px",cursor:"pointer",border:"2px solid "+(fr===x[0]?x[2]:C.border),background:fr===x[0]?x[2]+"10":C.card,color:fr===x[0]?x[2]:C.muted,fontSize:"10px",fontWeight:"600"}}>{x[1]}</button>;
+        })}
+      </div>
+      <div style={{fontSize:"11px",color:C.muted,marginBottom:"10px",fontWeight:"500"}}>{filtered.length} de {trades.length} operaciones</div>
+      {filtered.map(function(t){
+        var acc=ACCOUNTS[t.account]||{label:t.account,color:C.blue};
+        var pnl=parseFloat(t.pnl);
+        var color=t.result==="WIN"?C.green:t.result==="LOSS"?C.red:C.amber;
+        return (
+          <Card key={t.id} p="12px" style={{marginBottom:"8px",borderLeft:"4px solid "+color}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+              <div>
+                <div style={{display:"flex",gap:"5px",marginBottom:"5px",flexWrap:"wrap"}}>
+                  {[[acc.color,acc.label],[t.direction==="LONG"?C.green:C.red,t.direction],[color,t.result]].map(function(x,i){
+                    return <span key={i} style={{background:x[0]+"15",color:x[0],border:"1px solid "+x[0]+"25",padding:"2px 8px",borderRadius:"20px",fontSize:"9px",fontWeight:"700"}}>{x[1]}</span>;
+                  })}
+                </div>
+                <div style={{fontSize:"11px",color:C.muted,fontWeight:"500"}}>{fmtDate(t.date)}{t.notes&&" - "+t.notes}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:"20px",fontWeight:"800",color:color,fontFamily:"'Courier New',monospace"}}>{fmt(pnl)}</div>
+                {t.rr&&<div style={{fontSize:"9px",color:C.purple,fontWeight:"600"}}>R:R 1:{t.rr}</div>}
+              </div>
+            </div>
+            <div style={{display:"flex",gap:"6px",marginTop:"8px"}}>
+              <button onClick={function(){onEdit(t);}} style={{padding:"4px 12px",background:C.blue+"10",border:"1px solid "+C.blue+"25",color:C.blue,borderRadius:"20px",cursor:"pointer",fontSize:"10px",fontWeight:"600"}}>Editar</button>
+              <button onClick={function(){onDelete(t.id);}} style={{padding:"4px 12px",background:C.red+"10",border:"1px solid "+C.red+"25",color:C.red,borderRadius:"20px",cursor:"pointer",fontSize:"10px",fontWeight:"600"}}>Borrar</button>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────────────────
+function App() {
+  var [trades,setTrades]=useState([]);
+  var [form,setForm]=useState(emptyForm());
+  var [view,setView]=useState("hud");
+  var [editId,setEditId]=useState(null);
+  var [activeAcc,setActiveAcc]=useState("C");
+  var [ready,setReady]=useState(false);
+
+  // ── STORAGE FIX: usa EXACTAMENTE lo que hay en localStorage.
+  // No re-mezcla SEED para que los trades borrados no vuelvan.
+  useEffect(function(){
+    function load(){
+      try {
+        var raw = localStorage.getItem("nexus_v4");
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.length > 0) {
+            setTrades(saved); // <-- Solo usa lo guardado, sin merge
+          } else {
+            setTrades(SEED);
+            localStorage.setItem("nexus_v4", JSON.stringify(SEED));
+          }
+        } else {
+          // Primera vez: inicializa con SEED
+          setTrades(SEED);
+          localStorage.setItem("nexus_v4", JSON.stringify(SEED));
+        }
+      } catch(e) { setTrades(SEED); }
+      setReady(true);
+    }
+    load();
+  },[]);
+
+  function save(list){
+    setTrades(list);
+    try{ localStorage.setItem("nexus_v4",JSON.stringify(list)); }catch(e){}
+  }
+
+  function calcRR(f){
+    var en=parseFloat(f.entry),sl=parseFloat(f.sl),tp=parseFloat(f.tp);
+    if(!isNaN(en)&&!isNaN(sl)&&!isNaN(tp)&&sl!==en) return (Math.abs(tp-en)/Math.abs(en-sl)).toFixed(2);
+    return "";
+  }
+
+  function upd(patch){var next=Object.assign({},form,patch);next.rr=calcRR(next);setForm(next);}
+  function submit(){if(!form.pnl){alert("Pon el P&L.");return;}var t=Object.assign({},form,{id:editId||Date.now().toString()});save(editId?trades.map(function(x){return x.id===editId?t:x;}):[...trades,t]);setEditId(null);setForm(emptyForm());setView("hud");}
+  function del(id){if(confirm("Borrar?"))save(trades.filter(function(t){return t.id!==id;}));}
+  function editT(t){setForm(t);setEditId(t.id);setView("log");}
+  function addTrade(t){save([...trades,t]);}
+  function delLast(){var s=[...trades].sort(function(a,b){return new Date(b.date)-new Date(a.date);});if(s.length>0)save(trades.filter(function(t){return t.id!==s[0].id;}));}
+
+  var totalCap=Object.keys(ACCOUNTS).reduce(function(s,k){return s+ACCOUNTS[k].start+trades.filter(function(t){return t.account===k;}).reduce(function(a,t){return a+parseFloat(t.pnl||0);},0);},0);
+  var totalPnl=Object.keys(ACCOUNTS).reduce(function(s,k){return s+trades.filter(function(t){return t.account===k;}).reduce(function(a,t){return a+parseFloat(t.pnl||0);},0);},0);
+  var stats=useStats(trades);
+  var navItems=[["hud","HUD"],["ai","JARVIS"],["market","MERCADO"],["log",editId?"EDIT":"LOG"],["hist","HIST"]];
+
+  if(!ready) return (
+    <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"16px"}}>
+      <HexLogo size={64}/>
+      <div style={{color:C.blue,fontSize:"12px",fontWeight:"700",letterSpacing:"3px"}}>NEXUS INICIANDO...</div>
+      <div style={{width:"160px",height:"3px",background:C.border,borderRadius:"3px",overflow:"hidden"}}>
+        <div style={{height:"100%",background:"linear-gradient(90deg,"+C.blue+","+C.purple+")",borderRadius:"3px",width:"70%"}}/>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{minHeight:"100vh",background:"linear-gradient(180deg,#F0F4FF 0%,#E8EEFF 100%)",color:C.text,fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"}}>
+      <CandleBG/>
+
+      {/* HEADER */}
+      <div style={{background:"rgba(255,255,255,0.92)",backdropFilter:"blur(20px)",borderBottom:"1px solid "+C.border,padding:"10px 16px",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+        <div style={{maxWidth:"640px",margin:"0 auto"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"10px"}}>
+            <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+              {/* ── HEXAGON LOGO ── */}
+              <HexLogo size={40}/>
+              <div>
+                <div style={{fontSize:"9px",color:C.muted,letterSpacing:"2px",fontWeight:"600"}}>NEXUS TRADING OS - JUNIOR</div>
+                <div style={{fontSize:"24px",fontWeight:"900",background:"linear-gradient(135deg,"+C.blue+","+C.purple+")",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1}}>NEXUS</div>
+              </div>
+            </div>
+            <div style={{textAlign:"right"}}>
+              <div style={{fontSize:"9px",color:C.muted,letterSpacing:"1px",fontWeight:"600",marginBottom:"2px"}}>CAPITAL TOTAL</div>
+              <div style={{fontSize:"22px",fontWeight:"900",color:C.text,fontFamily:"'Courier New',monospace"}}>${totalCap.toLocaleString("en-US",{minimumFractionDigits:2})}</div>
+              <div style={{fontSize:"12px",fontWeight:"700",color:totalPnl>=0?C.green:C.red,fontFamily:"'Courier New',monospace"}}>{totalPnl>=0?"+":""}${totalPnl.toFixed(2)} P&amp;L TOTAL</div>
+            </div>
+          </div>
+          {/* Account mini cards */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px"}}>
+            {Object.keys(ACCOUNTS).map(function(k){
+              var acc=ACCOUNTS[k];
+              var pnl=trades.filter(function(t){return t.account===k;}).reduce(function(s,t){return s+parseFloat(t.pnl||0);},0);
+              var bal=acc.start+pnl;
+              var prog=Math.min(Math.max((pnl/(acc.target-acc.start))*100,0),100);
+              return (
+                <button key={k} onClick={function(){setActiveAcc(k);setView("hud");}}
+                  style={{background:C.light,border:"1px solid "+C.border,borderRadius:"12px",padding:"8px",textAlign:"center",cursor:"pointer",transition:"all .2s"}}>
+                  <div style={{fontSize:"8px",color:acc.color,fontWeight:"700",letterSpacing:"1px",marginBottom:"2px"}}>{acc.label}</div>
+                  <div style={{fontSize:"13px",fontWeight:"800",color:pnl>=0?C.green:C.red,fontFamily:"'Courier New',monospace"}}>{fmt(pnl)}</div>
+                  <div style={{background:C.border,borderRadius:"3px",height:"3px",marginTop:"4px",overflow:"hidden"}}>
+                    <div style={{width:prog+"%",height:"100%",background:acc.color}}/>
+                  </div>
+                  <div style={{fontSize:"7px",color:C.muted,marginTop:"2px",fontWeight:"600"}}>{prog.toFixed(0)}% META</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* NAV */}
+      <div style={{background:"rgba(255,255,255,0.92)",backdropFilter:"blur(20px)",borderBottom:"1px solid "+C.border,position:"sticky",top:"126px",zIndex:99}}>
+        <div style={{display:"flex",maxWidth:"640px",margin:"0 auto"}}>
+          {navItems.map(function(item){
+            return (
+              <button key={item[0]} onClick={function(){setView(item[0]);}}
+                style={{flex:1,padding:"12px 4px",border:"none",borderBottom:"3px solid "+(view===item[0]?C.blue:"transparent"),background:"transparent",color:view===item[0]?C.blue:C.muted,fontSize:"10px",cursor:"pointer",fontWeight:"700",letterSpacing:"1px",transition:"all .2s"}}>
+                {item[1]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div style={{padding:"14px 16px",maxWidth:"640px",margin:"0 auto",position:"relative",zIndex:1}}>
+        {view==="hud" && (
+          <div style={{display:"flex",flexDirection:"column",gap:"12px"}}>
+            <NewsDetector/>
+            <AccountCards trades={trades} activeAcc={activeAcc} setActiveAcc={setActiveAcc}/>
+            <AccountIntelPanel trades={trades} activeAcc={activeAcc}/>
+            <Card>
+              <div style={{fontSize:"11px",fontWeight:"700",color:C.muted,letterSpacing:"1px",marginBottom:"12px"}}>ESTADISTICAS GLOBALES</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:"8px"}}>
+                {[[stats.wr.toFixed(0)+"%","WIN RATE",C.green],[stats.wins+"W/"+stats.losses+"L","TRADES",C.blue],[fmt(stats.best),"MEJOR",C.purple],[fmt(stats.worst),"PEOR",C.red]].map(function(x){
+                  return (
+                    <div key={x[1]} style={{textAlign:"center",padding:"10px 4px",background:C.light,borderRadius:"10px"}}>
+                      <div style={{fontSize:"14px",fontWeight:"800",color:x[2],fontFamily:"'Courier New',monospace"}}>{x[0]}</div>
+                      <div style={{fontSize:"8px",color:C.muted,marginTop:"2px",fontWeight:"600",letterSpacing:"0.5px"}}>{x[1]}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+            <Card>
+              <div style={{fontSize:"11px",fontWeight:"700",color:C.muted,letterSpacing:"1px",marginBottom:"12px"}}>ULTIMAS OPERACIONES</div>
+              {[...trades].sort(function(a,b){return new Date(b.date)-new Date(a.date);}).slice(0,5).map(function(t){
+                var acc=ACCOUNTS[t.account]||{label:t.account,color:C.blue};
+                var color=t.result==="WIN"?C.green:t.result==="LOSS"?C.red:C.amber;
+                return (
+                  <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 0",borderBottom:"1px solid "+C.border}}>
+                    <div style={{display:"flex",gap:"6px",alignItems:"center"}}>
+                      <div style={{width:"6px",height:"6px",borderRadius:"50%",background:color,flexShrink:0}}/>
+                      <div>
+                        <div style={{display:"flex",gap:"4px"}}>
+                          <span style={{fontSize:"9px",color:acc.color,fontWeight:"700"}}>{acc.label}</span>
+                          <span style={{fontSize:"9px",color:C.muted}}>-</span>
+                          <span style={{fontSize:"9px",color:color,fontWeight:"700"}}>{t.result}</span>
+                        </div>
+                        <div style={{fontSize:"9px",color:C.muted}}>{fmtDate(t.date)} {t.direction}</div>
+                      </div>
+                    </div>
+                    <div style={{fontSize:"15px",fontWeight:"800",color:color,fontFamily:"'Courier New',monospace"}}>{fmt(t.pnl)}</div>
+                  </div>
+                );
+              })}
+            </Card>
+          </div>
+        )}
+        {view==="ai" && (
+          <div style={{display:"flex",flexDirection:"column",gap:"12px"}}>
+            <NewsDetector/>
+            <JarvisPanel trades={trades} onAdd={addTrade} onDelLast={delLast}/>
+          </div>
+        )}
+        {view==="market" && (
+          <div style={{display:"flex",flexDirection:"column",gap:"12px"}}>
+            <NewsDetector/>
+            <MarketChart/>
+          </div>
+        )}
+        {view==="log" && (
+          <LogForm form={form} upd={upd} submit={submit} editId={editId} onCancel={function(){setEditId(null);setForm(emptyForm());setView("hist");}}/>
+        )}
+        {view==="hist" && (
+          <Historial trades={trades} onEdit={editT} onDelete={del}/>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(App));
+</script>
+</body>
+</html>
